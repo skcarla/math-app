@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pythagorean Theorem</title>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#f7f4ef;--surface:#fff;--border:#d6cfc4;--text:#2b2520;--muted:#7a6f66;
+  --accent:#b5651d;--accent-light:#e8d5c0;
+  --green:#3a7d44;--green-light:#d0ebd4;--red:#a33030;--red-light:#f0d0d0;
+  --radius:6px;--font:'Atkinson Hyperlegible',sans-serif;--mono:'JetBrains Mono',monospace;
+}
+html,body{font-family:var(--font);background:var(--bg);color:var(--text);font-size:15px;line-height:1.4;width:100%;padding:0;}
+.widget{width:100%;padding:8px 12px 10px;}
+.header{display:flex;align-items:baseline;gap:10px;margin-bottom:7px;border-bottom:2px solid var(--accent);padding-bottom:5px;}
+.header h1{font-size:.9rem;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.04em;}
+.header .sub{font-size:.75rem;color:var(--muted);}
+.progress{margin-left: auto; font-size: .9rem;}
+.qcard{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:8px 12px;margin-bottom:7px;}
+.qlabel{font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:6px;}
+.qtext{font-size:1.05rem;font-weight:400;margin-bottom:8px;line-height:1.4;}
+.qtext .mono{font-family:var(--mono);}
+.fmt{font-size:.85rem;color:var(--muted);border-radius:3px;padding:2px 6px;display:inline-block;margin-bottom:6px;}
+.arow{display:flex;align-items:center;gap:7px;flex-wrap:wrap;}
+.alabel{font-size:.95rem;font-weight:700;color:var(--text);}
+.ainput{font-family:var(--mono);font-size:.95rem;border:2px solid var(--border);border-radius:var(--radius);padding:4px 9px;width:100px;background:var(--bg);color:var(--text);outline:none;transition:border-color .15s;}
+.ainput:focus{border-color:var(--accent);}
+.ainput.correct{border-color:var(--green);background:var(--green-light);}
+.ainput.incorrect{border-color:var(--red);background:var(--red-light);}
+.btn{font-family:var(--font);font-size:.8rem;font-weight:700;padding:5px 12px;border-radius:var(--radius);border:none;cursor:pointer;transition:opacity .15s,transform .1s;letter-spacing:.02em;}
+.btn:hover{opacity:.85;}.btn:active{transform:scale(.97);}.btn:disabled{opacity:.5;cursor:default;}
+.btn-submit{background:var(--text);color:#fff;}
+.btn-hint{background:var(--accent-light);color:var(--accent);}
+.btn-next{background:var(--green);color:#fff;display:none;}
+.fb{font-size:.8rem;font-weight:700;min-height:1.1em;padding:2px 0;}
+.fb.ok{color:var(--green);}.fb.err{color:var(--red);}
+.hint-area{background:#fdf8f2;border:1px solid var(--accent-light);border-radius:var(--radius);padding:8px 12px;margin-bottom:7px;display:none;}
+.hint-area.on{display:block;}
+.hslabel{font-size:.67rem;text-transform:uppercase;letter-spacing:.07em;color:var(--accent);font-weight:700;margin-bottom:6px;}
+.hstep{font-size:.85rem;margin-bottom:4px;line-height:1.4;}
+.hstep math {
+
+	margin-bottom:.25em;
+}
+.hstep strong{
+    display:block;
+    margin-bottom:.25em;
+}
+.frac{display:inline-flex;flex-direction:column;align-items:center;font-family:var(--mono);font-weight:600;line-height:1;}
+.frac-num{font-size:1.35rem;padding-bottom:3px;}.frac-bar{width:100%;min-width:1.2rem;height:2px;background:var(--text);margin:1px 0;}.frac-den{font-size:1.35rem;padding-top:3px;}
+.frac-and{font-size:1rem;font-family:var(--font);color:var(--muted);align-self:center;font-weight:700;}
+.qfrac-row{display:flex;align-items:center;gap:14px;margin-bottom:8px;flex-wrap:wrap;}
+
+</style>
+</head>
+<body>
+<div class="widget">
+  <div class="header">
+    <h1>Pythagorean Theorem</h1>
+    <span class="sub">Find the Missing Side</span>&nbsp;<span class="sub progress" id="progress"></span>
+  </div>
+  <div class="qcard">
+    <div class="qlabel">Use <span style="text-transform:none">a² + b² = c²</span> to find the missing side</div>
+    <div class="qtext" id="qtext"></div>
+    
+    <div class="fmt">Round to 2 decimal places · e.g. <strong>10.00</strong></div>
+    <div class="arow">
+      <span class="alabel">Answer =</span>
+      <input class="ainput" id="ain" type="text" placeholder="?" autocomplete="off" inputmode="numeric"/>
+      <button class="btn btn-submit" id="bsub">Submit</button>
+      <button class="btn btn-hint" id="bhint">Hint</button>
+      <button class="btn btn-next" id="bnext">Next Question →</button>
+    </div>
+    <div class="fb" id="fb"></div>
+  </div>
+  <div class="hint-area" id="harea"></div>
+</div>
+<script>
+
+function ri(a,b){return Math.floor(Math.random()*(b-a+1))+a;}
+
+
+/* ===== SHAPE DIAGRAMS ===== */
+
+function svgRightTri(a,b,c,findSide,A,B,C){
+
+  const maxSide = Math.max(a,b);
+  const scale = 120 / maxSide;
+
+  const base = a * scale;
+  const height = b * scale;
+
+  const margin = 30;
+
+const x0 = margin;
+const y0 = height + margin;
+
+  const x1 = x0 + base;
+  const y1 = y0;
+
+  const x2 = x1;
+  const y2 = y0 - height;
+
+  const aLbl = findSide === 'a' ? `${A} = ?` : `${A} = ${a}`;
+const bLbl = findSide === 'b' ? `${B} = ?` : `${B} = ${b}`;
+const cLbl = findSide === 'c' ? `${C} = ?` : `${C} = ${c}`;
+
+  const aCol = findSide === 'a' ? '#a33030' : '#2b2520';
+  const bCol = findSide === 'b' ? '#a33030' : '#2b2520';
+  const cCol = findSide === 'c' ? '#a33030' : '#2b2520';
+
+  const hypMidX = (x0 + x2) / 2;
+  const hypMidY = (y0 + y2) / 2;
+
+  const angle = -Math.atan2(height, base) * 180 / Math.PI;
+
+  return `
+  <svg
+    viewBox="0 0 ${base + margin*3} ${height + margin*2 + 25}"
+    style="max-width:260px;display:block;margin:6px auto;">
+
+
+    <polygon
+      points="${x0},${y0} ${x1},${y1} ${x2},${y2}"
+      fill="none"
+      stroke="#b5651d"
+      stroke-width="2"
+    />
+
+    <rect
+      x="${x1-8}"
+      y="${y1-8}"
+      width="8"
+      height="8"
+      fill="none"
+      stroke="#b5651d"
+      stroke-width="1.2"
+    />
+
+    <text
+      x="${(x0+x1)/2}"
+      y="${y0+18}"
+      text-anchor="middle"
+      font-size="12"
+      font-family="JetBrains Mono, monospace"
+      fill="${aCol}"
+      font-weight="700">
+      ${aLbl}
+    </text>
+
+    <text
+      x="${x1+10}"
+      y="${(y1+y2)/2}"
+      font-size="12"
+      font-family="JetBrains Mono, monospace"
+      fill="${bCol}"
+      font-weight="700">
+      ${bLbl}
+    </text>
+
+    <text
+      x="${hypMidX}"
+      y="${hypMidY-8}"
+      font-size="12"
+      font-family="JetBrains Mono, monospace"
+      fill="${cCol}"
+      font-weight="700"
+      transform="rotate(${angle},${hypMidX},${hypMidY})">
+      ${cLbl}
+    </text>
+
+  </svg>`;
+}
+
+function genQ(){
+  const letterSets = [
+  ['a','b','c'],
+  ['x','y','z'],
+  ['m','n','p'],
+  ['r','s','t'],
+  ['d','e','f']
+];
+
+const [A,B,C] = letterSets[ri(0, letterSets.length - 1)];
+  const type = ri(0,2);
+
+  if(type === 0){
+
+    const a = ri(4,20);
+    const b = ri(4,20);
+
+    const cExact = Math.sqrt(a*a + b*b);
+    const c = Number(cExact.toFixed(2));
+
+    return {
+      qStr: `Find the unknown length in the right triangle shown below.`,
+      svg: svgRightTri(a,b,c,'c',A,B,C),
+      ans: c,
+
+      h1: `First, determine whether the unknown length corresponds to the hypotenuse of the right triangle or one of the legs.<br>Since ${C} is the hypotenuse, it will be substituted in for c in the formula <math display="inline">
+          <msup><mi>c</mi><mn>2</mn></msup><mo>=</mo>
+          <msup><mi>a</mi><mn>2</mn></msup><mo>+</mo>
+          <msup><mi>b</mi><mn>2</mn></msup>
+        </math>.<br>The two known lengths, ${a} and ${b}, will be substituted for a and b in the formula.`,
+
+      h2: `Write the formula with the substitutions from Step 1.<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<math display="inline">
+  <msup><mi>${C}</mi><mn>2</mn></msup>
+  <mo>=</mo>
+  <msup><mn>${a}</mn><mn>2</mn></msup>
+  <mo>+</mo>
+  <msup><mn>${b}</mn><mn>2</mn></msup>
+</math>`,
+
+
+      h3: `Solve for ${C}. First, get ${C}<sup>2</sup> by itself, then take the square root of both sides.<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<math display="inline">
+  <msup><mi>${C}</mi><mn>2</mn></msup>
+  <mo>=</mo>
+  <mn>${a*a}</mn>
+  <mo>+</mo>
+  <mn>${b*b}</mn>
+</math>
+
+<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<math display="inline">
+  <msup><mi>${C}</mi><mn>2</mn></msup>
+  <mo>=</mo>
+  <mn>${a*a+b*b}</mn>
+</math>
+
+<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<math display="inline">
+  <mi>${C}</mi>
+  <mo>=</mo>
+  <msqrt><mn>${a*a+b*b}</mn></msqrt>
+</math>
+
+<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<math display="inline">
+  <mi>${C}</mi>
+  <mo>≈</mo>
+  <mn>${c}</mn>
+</math>`
+    };
+
+  } else if(type === 1){
+
+    const b = ri(4,20);
+    const c = ri(b+1,25);
+
+    const aExact = Math.sqrt(c*c - b*b);
+    const a = Number(aExact.toFixed(2));
+
+    return {
+      qStr: `Find the unknown length in the right triangle shown below.`,
+      svg: svgRightTri(a,b,c,'a',A,B,C),
+      ans: a,
+
+      h1: `First, determine whether the unknown length corresponds to the hypotenuse of the right triangle or one of the legs.<br>${A} is one of the legs, while ${C} is the hypotenuse. In the formula <math display="inline">
+          <msup><mi>c</mi><mn>2</mn></msup><mo>=</mo>
+          <msup><mi>a</mi><mn>2</mn></msup><mo>+</mo>
+          <msup><mi>b</mi><mn>2</mn></msup>
+        </math>, ${c} must be substituted in for c.<br>The variable ${A} and the known leg length ${b}, will be substituted for a and b in the formula.`,
+
+      h2: `Write the formula with the substitutions from Step 1.<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<math display="inline">
+  <msup><mi>${c}</mi><mn>2</mn></msup>
+  <mo>=</mo>
+  <msup><mn>${A}</mn><mn>2</mn></msup>
+  <mo>+</mo>
+  <msup><mn>${b}</mn><mn>2</mn></msup>
+</math>`,
+
+
+      h3: `Solve for ${A}. First, get ${A}<sup>2</sup> by itself, then take the square root of both sides.<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<math display="inline">
+  <mn>${c*c}</mn>
+  <mo>=</mo>
+  <msup><mn>${A}</mn><mn>2</mn></msup>
+  <mo>+</mo>
+  <mn>${b*b}</mn>
+</math>
+
+<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<math display="inline">
+  <mn>${c*c-b*b}</mn>
+  <mo>=</mo>
+  <msup><mn>${A}</mn><mn>2</mn></msup>
+</math>
+
+<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<math display="inline">
+  <msqrt><mn>${c*c-b*b}</mn></msqrt>
+  <mo>=</mo>
+  <mi>${A}</mi>
+</math>
+
+<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<math display="inline">
+  <mi>${a}</mi>
+  <mo>≈</mo>
+  <mn>${A}</mn>
+</math>`
+    };
+
+  } else if(type === 2){
+
+    const a = ri(4,20);
+    const c = ri(a+1,25);
+
+    const bExact = Math.sqrt(c*c - a*a);
+    const b = Number(bExact.toFixed(2));
+
+    return {
+      qStr: `Find the unknown length in the right triangle shown below.`,
+      svg: svgRightTri(a,b,c,'b',A,B,C),
+      ans: b,
+
+      h1: `First, determine whether the unknown length corresponds to the hypotenuse of the right triangle or one of the legs.<br>${B} is one of the legs, while ${C} is the hypotenuse. In the formula <math display="inline">
+          <msup><mi>c</mi><mn>2</mn></msup><mo>=</mo>
+          <msup><mi>a</mi><mn>2</mn></msup><mo>+</mo>
+          <msup><mi>b</mi><mn>2</mn></msup>
+        </math>, ${c} must be substituted in for c.<br>The known leg length ${a} and the variable ${B} will be substituted for a and b in the formula.`,
+
+      h2: `Write the formula with the substitutions from Step 1.<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<math display="inline">
+  <msup><mn>${c}</mn><mn>2</mn></msup>
+  <mo>=</mo>
+  <msup><mn>${a}</mn><mn>2</mn></msup>
+  <mo>+</mo>
+  <msup><mi>${B}</mi><mn>2</mn></msup>
+</math>`,
+
+      h3: `Solve for ${B}. First, get ${B}<sup>2</sup> by itself, then take the square root of both sides.<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<math display="inline">
+  <mn>${c*c}</mn>
+  <mo>=</mo>
+  <mn>${a*a}</mn>
+  <mo>+</mo>
+  <msup><mi>${B}</mi><mn>2</mn></msup>
+</math>
+
+<br>
+<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<math display="inline">
+  <mn>${c*c-a*a}</mn>
+  <mo>=</mo>
+  <msup><mi>${B}</mi><mn>2</mn></msup>
+</math>
+
+<br>
+<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<math display="inline">
+  <msqrt><mn>${c*c-a*a}</mn></msqrt>
+  <mo>=</mo>
+  <mi>${B}</mi>
+</math>
+
+<br>
+<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<math display="inline">
+  <mn>${b}</mn>
+  <mo>≈</mo>
+  <mi>${B}</mi>
+</math>`
+    };
+
+  }
+  
+
+}
+
+function showQ(q){document.getElementById('qtext').innerHTML=q.qStr+(q.svg||'');}
+function checkAns(q,raw){
+  const v=parseFloat(raw);
+  return !isNaN(v) && Math.abs(v-q.ans) < 0.05;
+}
+function showHint(q){
+  hintStep++;
+  const ha=document.getElementById('harea');
+  ha.classList.add('on');
+  let h='<div class="hslabel">Hint — Step '+hintStep+' of 3</div>';
+  if(hintStep>=1)
+  h+=`<div class="hstep"><strong>Step 1:</strong>${q.h1}</div>`;
+
+if(hintStep>=2)
+  h+=`<div class="hstep"><strong>Step 2:</strong>${q.h2}</div>`;
+
+if(hintStep>=3)
+  h+=`<div class="hstep"><strong>Step 3:</strong>${q.h3}</div>`;
+  ha.innerHTML=h;
+  if(hintStep>=3) document.getElementById('bhint').disabled=true;
+}
+
+
+let Q=null, solved=false, hintStep=0;
+let questionNum = 0;
+const totalQuestions = 5;
+
+function newQ(){
+
+  if(questionNum >= totalQuestions){
+    document.getElementById('qtext').innerHTML =
+      '<h2>Activity Complete</h2><p>You have finished all 5 questions.</p>';
+
+    document.getElementById('ain').style.display='none';
+    document.getElementById('bsub').style.display='none';
+    document.getElementById('bhint').style.display='none';
+    document.getElementById('bnext').style.display='none';
+    document.getElementById('fb').textContent='';
+    document.getElementById('harea').innerHTML='';
+    return;
+  }
+
+  questionNum++;
+  Q=genQ();
+  solved=false;
+  hintStep=0;
+  showQ(Q);
+  const ain=document.getElementById('ain');
+  ain.value='';ain.className='ainput';ain.disabled=false;
+   if (questionNum==totalQuestions) {
+		    document.getElementById('bnext').innerHTML = `&nbsp;See results&nbsp;`;
+		  } else {	
+		    document.getElementById('bnext').innerHTML = `&nbsp;Next Question →&nbsp;`;
+  }	
+  document.getElementById('fb').textContent='';
+  document.getElementById('fb').className='fb';
+  document.getElementById('bnext').style.display='none';
+  document.getElementById('bsub').disabled=false;
+  document.getElementById('bhint').disabled=false;
+  const ha=document.getElementById('harea');
+  ha.innerHTML='';
+  ha.classList.remove('on');
+  updateProgress();
+  ain.focus();
+}
+
+function updateProgress() {
+          document.getElementById("progress").textContent = `Question ${questionNum} of ${totalQuestions}`;
+        }
+
+
+function submit(){
+  if(solved) return;
+  const raw=document.getElementById('ain').value.trim();
+  const ain=document.getElementById('ain');
+  const fb=document.getElementById('fb');
+  if(!raw){fb.textContent='Please enter an answer.';fb.className='fb err';return;}
+  if(checkAns(Q,raw)){
+    ain.className='ainput correct';
+    fb.textContent='\u2713 Correct!';fb.className='fb ok';
+    ain.disabled=true;
+    document.getElementById('bsub').disabled=true;
+    document.getElementById('bnext').style.display='inline-block';
+    solved=true;
+  }else{
+    ain.className='ainput incorrect';
+    fb.textContent='\u2717 Not quite \u2014 try again or use the hint.';
+    fb.className='fb err';
+  }
+}
+document.getElementById('bsub').addEventListener('click',submit);
+document.getElementById('ain').addEventListener('keydown',e=>{if(e.key==='Enter')submit();});
+document.getElementById('bhint').addEventListener('click',()=>{showHint(Q);});
+document.getElementById('bnext').addEventListener('click',newQ);
+newQ();
+</script>
+</body>
+</html>
